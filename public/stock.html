@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SparePool - Pool</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+    <h1 id="title">Loading...</h1>
+    <p id="desc"></p>
+    <div><span class="big" id="price"></span> <span id="change"></span></div>
+    <p>
+        Range:
+        <button data-range="3600000">1H</button>
+        <button data-range="86400000">1D</button>
+        <button data-range="604800000">1W</button>
+        <button data-range="0">All</button>
+    </p>
+    <canvas id="chart" height="300" style="height:300px"></canvas>
+    <div class="row">
+        <div class="box">
+            <h3>Trade</h3>
+            <div id="tradeArea">
+                <p>You own <b id="owned">0</b> shares. Your cash: <b id="cash">0</b></p>
+                <label>Shares: <input id="shares" type="number" min="1" step="1" value="1" style="width:100px"></label>
+                <p>Estimated total: <b id="est">0.00</b></p>
+                <button class="buy" id="buyBtn">Buy</button>
+                <button class="sell" id="sellBtn">Sell</button>
+                <button id="sellAllBtn">Sell all</button>
+                <div class="msg" id="msg"></div>
+            </div>
+        </div>
+        <div class="box">
+            <h3>Recent trades</h3>
+            <table><thead><tr><th>Time</th><th>Who</th><th>Side</th><th class="num">Shares</th><th class="num">Price</th></tr></thead><tbody id="trades"></tbody></table>
+        </div>
+    </div>
+</main>
+<script src="/app.js"></script>
+<script>
+const ticker = new URLSearchParams(location.search).get('t') || '';
+let pool = null, me = null, range = 86400000;
+
+function render() {
+    const pts = range ? pool.history.filter(p => p.t >= Date.now() - range) : pool.history;
+    drawChart(document.getElementById('chart'), pts.length >= 2 ? pts : pool.history.slice(-2));
+}
+
+async function load() {
+    try { pool = await api('/api/pools/' + encodeURIComponent(ticker)); }
+    catch (e) { document.getElementById('title').textContent = e.message; return; }
+    document.title = 'SparePool - ' + pool.ticker;
+    document.getElementById('title').textContent = `${pool.ticker} - ${pool.name}`;
+    document.getElementById('desc').textContent = pool.description || '';
+    document.getElementById('price').textContent = money(pool.price);
+    const ch = document.getElementById('change');
+    ch.className = cls(pool.change);
+    ch.textContent = `${sign(pool.change)} (${sign(pool.changePct)}%) last 24h`;
+    document.getElementById('owned').textContent = pool.yourShares || 0;
+    document.getElementById('trades').innerHTML = pool.recentTrades.map(t => `<tr>
+        <td>${new Date(t.t).toLocaleTimeString()}</td><td>${esc(t.user)}</td>
+        <td class="${t.side === 'buy' ? 'up' : 'down'}">${t.side.toUpperCase()}</td>
+        <td class="num">${t.shares}</td><td class="num">${money(t.price)}</td></tr>`).join('') || '<tr><td colspan="5">No trades yet</td></tr>';
+    updateEst();
+    render();
+}
+
+function updateEst() {
+    const n = Math.floor(Number(document.getElementById('shares').value)) || 0;
+    document.getElementById('est').textContent = money(n * (pool ? pool.price : 0));
+}
+
+async function doTrade(side, shares) {
+    const msg = document.getElementById('msg');
+    try {
+        const r = await api('/api/' + side, 'POST', { ticker, shares });
+        showMsg(msg, `${side === 'buy' ? 'Bought' : 'Sold'} ${r.trade.shares} shares at ${money(r.trade.price)} (total ${money(r.trade.total)})`, true);
+        document.getElementById('cash').textContent = money(r.cash);
+        document.querySelector('header').remove();
+        me = await setupHeader();
+        load();
+    } catch (e) { showMsg(msg, e.message, false); }
+}
+
+document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => { range = Number(b.dataset.range); render(); });
+document.getElementById('shares').oninput = updateEst;
+document.getElementById('buyBtn').onclick = () => doTrade('buy', document.getElementById('shares').value);
+document.getElementById('sellBtn').onclick = () => doTrade('sell', document.getElementById('shares').value);
+document.getElementById('sellAllBtn').onclick = () => { if (pool.yourShares) doTrade('sell', pool.yourShares); };
+window.onresize = () => pool && render();
+
+setupHeader().then(u => {
+    me = u;
+    if (!me) document.getElementById('tradeArea').innerHTML = '<p><a href="/login">Log in with Formbar</a> to trade.</p>';
+    else document.getElementById('cash').textContent = money(me.cash);
+    load();
+});
+setInterval(load, 15000);
+</script>
+</body>
+</html>

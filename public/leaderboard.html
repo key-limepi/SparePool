@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SparePool - Leaderboard</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+    <h1>Leaderboard</h1>
+    <table><thead><tr><th>#</th><th>Name</th><th class="num">Net worth</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script src="/app.js"></script>
+<script>
+setupHeader().then(async () => {
+    const rows = await api('/api/leaderboard');
+    document.getElementById('rows').innerHTML = rows.map((r, i) =>
+        `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td class="num">${money(r.netWorth)}</td></tr>`).join('') || '<tr><td colspan="3">Nobody yet</td></tr>';
+});
+</script>
+</body>
+</html>

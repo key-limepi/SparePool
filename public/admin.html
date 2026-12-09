@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SparePool - Admin</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+    <h1>Admin Panel</h1>
+    <div id="content"><p>Loading...</p></div>
+</main>
+<script src="/app.js"></script>
+<script>
+let data;
+const msg = () => document.getElementById('msg');
+async function act(fn, okText) {
+    try { await fn(); await load(); showMsg(msg(), okText, true); }
+    catch (e) { showMsg(msg(), e.message, false); }
+}
+
+async function load() {
+    const c = document.getElementById('content');
+    try { data = await api('/api/admin/overview'); }
+    catch (e) { c.innerHTML = `<p>${esc(e.message)}</p>`; return; }
+    const s = data.settings;
+    const poolOpts = data.pools.map(p => `<option>${esc(p.ticker)}</option>`).join('');
+    c.innerHTML = `
+    <div class="msg" id="msg"></div>
+    <div class="box">
+        <h3>Market</h3>
+        <p>Market is <b>${s.marketOpen ? 'OPEN' : 'CLOSED'}</b>
+            <button onclick="act(() => api('/api/admin/settings','POST',{marketOpen:${!s.marketOpen}}), 'Market ${s.marketOpen ? 'closed' : 'opened'}')">${s.marketOpen ? 'Close market' : 'Open market'}</button></p>
+        <label>Volatility per tick (0-0.2): <input id="vol" type="number" step="0.001" value="${s.volatility}" style="width:90px"></label>
+        <label>Price impact per share (0-0.05): <input id="imp" type="number" step="0.0005" value="${s.impact}" style="width:90px"></label>
+        <button onclick="act(() => api('/api/admin/settings','POST',{volatility:vol.value, impact:imp.value}), 'Settings saved')">Save</button>
+    </div>
+
+    <div class="box">
+        <h3>Pools</h3>
+        <table><thead><tr><th>Ticker</th><th>Name</th><th class="num">Price</th><th class="num">Shares held</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${data.pools.map(p => `<tr>
+            <td>${esc(p.ticker)}</td><td>${esc(p.name)}</td><td class="num">${money(p.price)}</td><td class="num">${p.sharesOut}</td>
+            <td>${p.delisted ? 'Delisted' : 'Listed'}</td>
+            <td><input id="px_${esc(p.ticker)}" type="number" step="0.01" value="${p.price}" style="width:80px">
+                <button onclick="setPrice('${esc(p.ticker)}')">Set price</button>
+                <button onclick="act(() => api('/api/admin/pools/${esc(p.ticker)}','PUT',{delisted:${!p.delisted}}), 'Updated')">${p.delisted ? 'Relist' : 'Delist'}</button></td>
+        </tr>`).join('')}</tbody></table>
+        <h4>New pool</h4>
+        <label>Ticker: <input id="nt" maxlength="6" style="width:80px"></label>
+        <label>Name: <input id="nn"></label>
+        <label>Start price: <input id="np" type="number" step="0.01" value="10" style="width:80px"></label>
+        <label>Description: <input id="nd" style="width:300px"></label>
+        <button onclick="act(() => api('/api/admin/pools','POST',{ticker:nt.value,name:nn.value,price:np.value,description:nd.value}), 'Pool created')">Create</button>
+    </div>
+
+    <div class="box">
+        <h3>Users</h3>
+        <table><thead><tr><th>ID</th><th>Name</th><th class="num">Perms</th><th class="num">Cash</th><th class="num">Net worth</th><th>Shares</th><th>Role</th><th>Actions</th></tr></thead>
+        <tbody>${data.users.map(u => `<tr>
+            <td>${esc(u.id)}</td><td>${esc(u.name)}</td><td class="num">${u.perms}</td>
+            <td class="num">${money(u.cash)}</td><td class="num">${money(u.netWorth)}</td>
+            <td>${Object.entries(u.holdings).map(([t, h]) => `${esc(t)}: ${h.shares}`).join(', ') || '-'}</td>
+            <td>${u.banned ? '<b class="down">BANNED</b>' : u.isAdmin ? 'Admin' : 'Trader'}</td>
+            <td>
+                <input id="cash_${esc(u.id)}" type="number" step="0.01" value="${u.cash}" style="width:90px">
+                <button onclick="setCash('${esc(u.id)}')">Set cash</button><br>
+                <select id="gt_${esc(u.id)}">${poolOpts}</select>
+                <input id="gn_${esc(u.id)}" type="number" step="1" value="10" style="width:70px">
+                <button onclick="grant('${esc(u.id)}')">Give/take shares</button><br>
+                <button onclick="act(() => api('/api/admin/users/${esc(u.id)}','POST',{isAdmin:${!u.isAdmin}}), 'Updated')">${u.isAdmin ? 'Remove admin' : 'Make admin'}</button>
+                <button onclick="act(() => api('/api/admin/users/${esc(u.id)}','POST',{banned:${!u.banned}}), 'Updated')">${u.banned ? 'Unban' : 'Ban'}</button>
+            </td></tr>`).join('') || '<tr><td colspan="8">No users yet</td></tr>'}</tbody></table>
+    </div>
+
+    <div class="box">
+        <h3>Latest trades</h3>
+        <table><thead><tr><th>Time</th><th>User</th><th>Ticker</th><th>Side</th><th class="num">Shares</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
+        <tbody>${data.trades.map(t => `<tr><td>${new Date(t.t).toLocaleString()}</td><td>${esc(t.user)}</td><td>${esc(t.ticker)}</td>
+            <td class="${t.side === 'buy' ? 'up' : 'down'}">${t.side.toUpperCase()}</td><td class="num">${t.shares}</td>
+            <td class="num">${money(t.price)}</td><td class="num">${money(t.total)}</td></tr>`).join('') || '<tr><td colspan="7">No trades yet</td></tr>'}</tbody></table>
+    </div>`;
+}
+const val = id => document.getElementById(id).value;
+const setPrice = t => act(() => api('/api/admin/pools/' + t, 'PUT', { price: val('px_' + t) }), 'Price set');
+const setCash = id => act(() => api('/api/admin/users/' + id, 'POST', { cash: val('cash_' + id) }), 'Cash set');
+const grant = id => act(() => api('/api/admin/users/' + id, 'POST', { grant: { ticker: val('gt_' + id), shares: val('gn_' + id) } }), 'Shares updated (use a negative number to take)');
+setupHeader().then(load);
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SparePool - Dev Login</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+    <h1>Dev login</h1>
+    <p>For testing without Formbar. Only works when <code>DEV_LOGIN=true</code>. Use ID 90 or permissions 4+ to be an admin.</p>
+    <div class="box">
+        <label>Formbar ID: <input id="id" value="1"></label><br>
+        <label>Name: <input id="name" value="Test Student"></label><br>
+        <label>Permissions: <select id="perms">
+            <option value="2">2 - Student</option><option value="3">3 - Mod</option>
+            <option value="4">4 - Teacher</option><option value="5">5 - Manager</option></select></label><br>
+        <button id="go">Log in</button>
+        <div class="msg" id="msg"></div>
+    </div>
+</main>
+<script src="/app.js"></script>
+<script>
+document.getElementById('go').onclick = async () => {
+    try {
+        await api('/api/devlogin', 'POST', { id: document.getElementById('id').value, name: document.getElementById('name').value, perms: document.getElementById('perms').value });
+        location.href = '/';
+    } catch (e) { showMsg(document.getElementById('msg'), e.message, false); }
+};
+</script>
+</body>
+</html>

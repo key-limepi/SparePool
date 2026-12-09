@@ -1,0 +1,32 @@
+/* SparePool - plain style: no rounded corners, no gradients, Comic Sans. */
+* { box-sizing: border-box; border-radius: 0 !important; }
+body { margin: 0; font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", cursive; background: #fff; color: #000; }
+a { color: #0000cc; }
+header { border-bottom: 2px solid #000; padding: 8px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: #ffeb3b; }
+header .logo { font-size: 24px; font-weight: bold; color: #000; text-decoration: none; margin-right: 8px; }
+header nav a { margin-right: 12px; color: #000; }
+header .me { margin-left: auto; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+h1, h2, h3 { margin: 12px 0 8px; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; }
+th, td { border: 1px solid #000; padding: 6px 8px; text-align: left; }
+th { background: #eee; }
+td.num, th.num { text-align: right; }
+.up { color: #007700; }
+.down { color: #cc0000; }
+.box { border: 2px solid #000; padding: 12px; margin: 12px 0; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.row > .box { flex: 1; min-width: 260px; }
+button, input, select, textarea { font-family: inherit; font-size: 15px; border: 2px solid #000; padding: 4px 8px; background: #fff; }
+button { cursor: pointer; background: #ddd; }
+button:hover { background: #ccc; }
+button.buy { background: #9f9; }
+button.sell { background: #f99; }
+button:disabled { opacity: .5; cursor: default; }
+.msg { padding: 6px; margin: 8px 0; border: 2px solid #000; display: none; }
+.msg.err { display: block; background: #fcc; }
+.msg.ok { display: block; background: #cfc; }
+.big { font-size: 32px; font-weight: bold; }
+canvas { border: 1px solid #000; width: 100%; display: block; background: #fff; }
+.closed { background: #f99; border: 2px solid #000; padding: 6px; margin: 8px 0; }
+label { display: inline-block; margin: 4px 8px 4px 0; }

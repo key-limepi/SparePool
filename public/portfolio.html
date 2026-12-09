@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SparePool - Portfolio</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+    <h1>Your Portfolio</h1>
+    <div id="content"><p>Loading...</p></div>
+</main>
+<script src="/app.js"></script>
+<script>
+async function load() {
+    const c = document.getElementById('content');
+    let p;
+    try { p = await api('/api/portfolio'); }
+    catch (e) { c.innerHTML = `<p>${esc(e.message)}. <a href="/login">Log in with Formbar</a></p>`; return; }
+    const invested = p.holdings.reduce((s, h) => s + h.value, 0);
+    c.innerHTML = `
+    <div class="row">
+        <div class="box">Cash<div class="big">${money(p.cash)}</div></div>
+        <div class="box">Shares value<div class="big">${money(invested)}</div></div>
+        <div class="box">Net worth<div class="big">${money(p.netWorth)}</div></div>
+    </div>
+    <h2>Inventory</h2>
+    <table><thead><tr><th>Ticker</th><th>Pool</th><th class="num">Shares</th><th class="num">Avg cost</th><th class="num">Price</th><th class="num">Value</th><th class="num">Gain/Loss</th><th></th></tr></thead>
+    <tbody>${p.holdings.map(h => `<tr>
+        <td><a href="/stock?t=${encodeURIComponent(h.ticker)}">${esc(h.ticker)}</a></td><td>${esc(h.name)}</td>
+        <td class="num">${h.shares}</td><td class="num">${money(h.avgCost)}</td><td class="num">${money(h.price)}</td>
+        <td class="num">${money(h.value)}</td><td class="num ${cls(h.gain)}">${sign(h.gain)}</td>
+        <td><input type="number" min="1" max="${h.shares}" value="${h.shares}" style="width:70px" id="n_${esc(h.ticker)}">
+            <button class="sell" onclick="sell('${esc(h.ticker)}')">Sell</button></td>
+    </tr>`).join('') || '<tr><td colspan="8">You don\'t own any shares yet. Go to the <a href="/">Market</a>.</td></tr>'}</tbody></table>
+    <div class="msg" id="msg"></div>
+    <h2>Your trades</h2>
+    <table><thead><tr><th>Time</th><th>Ticker</th><th>Side</th><th class="num">Shares</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
+    <tbody>${p.trades.map(t => `<tr><td>${new Date(t.t).toLocaleString()}</td><td>${esc(t.ticker)}</td>
+        <td class="${t.side === 'buy' ? 'up' : 'down'}">${t.side.toUpperCase()}</td><td class="num">${t.shares}</td>
+        <td class="num">${money(t.price)}</td><td class="num">${money(t.total)}</td></tr>`).join('') || '<tr><td colspan="6">No trades yet</td></tr>'}</tbody></table>`;
+}
+async function sell(ticker) {
+    const shares = document.getElementById('n_' + ticker).value;
+    try {
+        const r = await api('/api/sell', 'POST', { ticker, shares });
+        await load();
+        showMsg(document.getElementById('msg'), `Sold ${r.trade.shares} ${ticker} for ${money(r.trade.total)}`, true);
+        document.querySelector('header').remove(); setupHeader();
+    } catch (e) { showMsg(document.getElementById('msg'), e.message, false); }
+}
+setupHeader().then(load);
+</script>
+</body>
+</html>
