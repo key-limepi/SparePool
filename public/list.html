@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SparePool - List a pool</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+    <h1>Put your pool on the market</h1>
+    <p>Give some of your pool's shares to SparePool. They go up for sale, and <b>you get the digipogs</b>
+       (after Formbar's 10% tax) each time one of them sells for the first time. Shares you keep still get pool payouts.</p>
+    <p><small>Every Formbar pool has 100 shares. The more you give, the more other people own of your pool's payouts.</small></p>
+    <div id="pending"></div>
+    <div id="content"><p>Loading your pools from Formbar...</p></div>
+    <div class="msg" id="msg"></div>
+</main>
+<script src="/app.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+async function load() {
+    const c = $('content');
+    let pools, orders;
+    try { [pools, orders] = await Promise.all([api('/api/mypools'), api('/api/orders')]); }
+    catch (e) { c.innerHTML = `<p>${esc(e.message)}</p>`; return; }
+    renderPending($('pending'), orders.filter(o => o.side === 'list'), refresh);
+    c.innerHTML = `<table><thead><tr><th>Pool</th><th class="num">Digipogs in pool</th><th class="num">Your shares</th><th>Put on market</th></tr></thead><tbody>
+    ${pools.map(p => `<tr><td><b>${esc(p.name)}</b><br><small>${esc(p.description || '')} (pool ${esc(p.id)}, share item ${esc(p.shareItem)})</small></td>
+        <td class="num">${esc(p.amount ?? '?')}</td><td class="num">${p.yourShares}</td>
+        <td>${p.yourShares < 1 ? 'You have no shares' : `
+            ${p.listed ? '<small>Already listed - this adds more shares.</small><br>' : `
+            <label>Ticker: <input id="t_${p.id}" maxlength="6" style="width:80px" value="${esc(String(p.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))}"></label>
+            <label>Start price: <input id="p_${p.id}" type="number" min="0.01" step="0.01" value="${Math.max(1, Math.round((p.amount || 100) / 100))}" style="width:80px"></label><br>`}
+            <label>Shares to give: <input id="s_${p.id}" type="number" min="1" max="${p.yourShares}" value="${Math.min(50, p.yourShares)}" style="width:80px"></label>
+            <button class="buy" data-list="${p.id}">List</button>`}</td></tr>`).join('') || '<tr><td colspan="4">You don\'t have any pools on Formbar.</td></tr>'}
+    </tbody></table>`;
+    c.querySelectorAll('[data-list]').forEach(b => b.onclick = async () => {
+        const id = b.dataset.list;
+        try {
+            const r = await api('/api/list', 'POST', {
+                poolId: id, shares: $('s_' + id).value,
+                ticker: $('t_' + id) ? $('t_' + id).value : '', price: $('p_' + id) ? $('p_' + id).value : 0
+            });
+            await load();
+            showMsg($('msg'), `Trade #${r.order.id} made. Accept it above with your PIN to hand over the shares.`, true);
+        } catch (e) { showMsg($('msg'), e.message, false); }
+    });
+}
+async function refresh() { await setupHeader(); await load(); }
+setupHeader().then(u => u ? load() : ($('content').innerHTML = '<p><a href="/login">Log in with Formbar</a> first.</p>'));
+</script>
+</body>
+</html>

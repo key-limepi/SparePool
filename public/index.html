@@ -5,9 +5,10 @@
 <main>
     <h1>Pog Pool Market</h1>
     <div id="closed" class="closed" style="display:none">The market is closed right now.</div>
-    <p>Buy and sell shares of Pog Pools. Prices go up when people buy and down when people sell. Click a pool to trade it.</p>
+    <p>Buy and sell real shares of Formbar Pog Pools with your digipogs. Shareholders get a cut whenever a pool pays out.
+       Own a pool? <a href="/list">Put it on the market</a>.</p>
     <table>
-        <thead><tr><th>Ticker</th><th>Pool</th><th class="num">Price</th><th class="num">Change (24h)</th><th class="num">Volume</th><th>Trend</th></tr></thead>
+        <thead><tr><th>Ticker</th><th>Pool</th><th class="num">Price</th><th class="num">Change (24h)</th><th class="num">For sale</th><th class="num">Volume</th><th>Trend</th></tr></thead>
         <tbody id="pools"></tbody>
     </table>
 </main>
@@ -19,12 +20,13 @@ async function load() {
     const tb = document.getElementById('pools');
     tb.innerHTML = m.pools.map(p => `<tr>
         <td><a href="/stock?t=${encodeURIComponent(p.ticker)}"><b>${esc(p.ticker)}</b></a></td>
-        <td>${esc(p.name)}</td>
+        <td>${esc(p.name)}${p.lister ? ` <small>listed by ${esc(p.lister)}</small>` : ''}</td>
         <td class="num">${money(p.price)}</td>
         <td class="num ${cls(p.change)}">${sign(p.change)} (${sign(p.changePct)}%)</td>
+        <td class="num">${p.available === null ? '?' : p.available}</td>
         <td class="num">${p.volume}</td>
         <td style="width:140px"><canvas height="30" data-t="${esc(p.ticker)}" style="height:30px;border:none"></canvas></td>
-    </tr>`).join('') || '<tr><td colspan="6">No pools yet. An admin can add some.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="7">No pools on the market yet. <a href="/list">List one!</a></td></tr>';
     m.pools.forEach(p => drawChart(tb.querySelector(`canvas[data-t="${CSS.escape(p.ticker)}"]`), p.history, { small: true }));
 }
 setupHeader().then(load);

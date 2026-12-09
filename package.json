@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "DEV_LOGIN=true node server.js"
+    "mock": "node mock-formbar.js"
   },
   "license": "MIT",
   "dependencies": {
